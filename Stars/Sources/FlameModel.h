@@ -1,6 +1,8 @@
 #pragma once
 
+#include <algorithm>
 #include <math.h>
+#include <utility>
 #include <vector>
 #include <random>
 
@@ -15,25 +17,33 @@ namespace Blur
         {
             blurDirection = -3;
             blurCoefficient = 6;
+
+            randomEngine.seed(std::random_device{}());
         }
 
         void Animate() final
         {
-            //int     offset = (int)round(sin(iterationCount) * 40.0);
+            if (rightBound <= 0 || lowerBound <= 0)
+                return;
 
             if (iterationCount > 0)
                 std::swap(fromBufferNum, toBufferNum);
 
-            for (int i = 0, c = buffers[0].size(); i < c; i++)
+            for (size_t i = 0, c = buffers[toBufferNum].size(); i < c; i++)
             {
                buffers[toBufferNum][i] = 0;
             }
-            
-            for (int i = 0; i < rightBound / 6; i++)
+
+            const int seedsCount = std::max(1, rightBound / 6);
+            const int minWidth = std::max(1, rightBound / 70);
+            const int minHeight = std::max(1, lowerBound / 35);
+
+            for (int i = 0; i < seedsCount; i++)
             {
-                int     offset = rand() % rightBound;
-                int     w = rand() % 5 + rightBound / 70;
-                int     h = rand() % 10 + lowerBound / 35;
+                const int offset = RandInt(0, rightBound - 1);
+                const int w = RandInt(0, 4) + minWidth;
+                const int h = RandInt(0, 9) + minHeight;
+
                 PutFlameBasement(offset - w / 2, lowerBound - h, w, h);
             }
 
@@ -44,22 +54,32 @@ namespace Blur
 
     protected:
 
+        int RandInt(int minValue, int maxValue)
+        {
+            if (maxValue <= minValue)
+                return minValue;
+
+            std::uniform_int_distribution<int> distribution(minValue, maxValue);
+
+            return distribution(randomEngine);
+        }
+
         void PutFlameBasement(int x, int y, int w, int h)
         {
-            int bufferSize = buffers[fromBufferNum].size();
+            const int left = std::max(0, x);
+            const int right = std::min(rightBound, x + w);
+            const int top = std::max(0, y);
+            const int bottom = std::min(lowerBound, y + h);
 
-            for (int i = 0; i < h; i++)
+            for (int i = top; i < bottom; i++)
             {
-                for (int j = 0; j < w; j++)
+                for (int j = left; j < right; j++)
                 {
-                    int index = (i + y) * rightBound + j + x;
-
-                    if (index < 0 || index >= bufferSize)
-                        continue;
-
-                    buffers[fromBufferNum][index] = 11;
+                    buffers[fromBufferNum][static_cast<size_t>(i) * rightBound + j] = 11;
                 }
             }
         }
+
+        std::mt19937    randomEngine;
     };
 }

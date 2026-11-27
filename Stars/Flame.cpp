@@ -1,32 +1,30 @@
 
+#include <vector>
+
 #include "ConsoleApp.h"
 #include "FlameModel.h"
 
 
-int     palette[] = {F_BLACK, F_ORANGE, F_RED, F_RED, F_RED, F_YELLOW, F_YELLOW, F_YELLOW, F_WHITE, F_WHITE, F_WHITE, F_WHITE};
-
-struct KernelOffsets
+namespace
 {
-    int     x = 0;
-    int     y = 0;
-};
+    const int   palette[] = {F_BLACK, F_ORANGE, F_RED, F_RED, F_RED, F_YELLOW, F_YELLOW, F_YELLOW, F_WHITE, F_WHITE, F_WHITE, F_WHITE};
 
-std::vector<KernelOffsets>  kernel
-{
+    struct KernelOffsets
     {
-        //{-1, 1},
-        { 0, 1},
-        //{ 1, 1},
-        {-1, 0},
-        //{ 0, 0},
-        { 1, 0},
-        //{-1,-1},
-        { 0,-1},
-        //{ 1,-1},
-    }
-};
+        int     x = 0;
+        int     y = 0;
+    };
 
-int     GetColor(int offset, ConsoleGraphics::Display &display, const std::vector<int>& data, bool markupBorders);
+    const std::vector<KernelOffsets>  kernel
+    {
+        { 0,  1},
+        {-1,  0},
+        { 1,  0},
+        { 0, -1},
+    };
+}
+
+int     GetColor(int x, int y, int width, int height, const std::vector<int>& data);
 void    PutFlameToDisplay(ConsoleGraphics::Display &display, const Blur::FlameModel &model);
 
 int main()
@@ -41,7 +39,7 @@ int main()
          flameModel.SetBounds(width, height); 
     });
 
-    return application.Run([&](double k, ConsoleGraphics::Display &display)
+    return application.Run([&](double, ConsoleGraphics::Display &display)
     {
         flameModel.Animate();
 
@@ -51,22 +49,20 @@ int main()
     false);
 }
 
-int     GetColor(int offset, ConsoleGraphics::Display &display, const std::vector<int>& data, bool markupBorders)
+int     GetColor(int x, int y, int width, int height, const std::vector<int>& data)
 {
-    if (!markupBorders)   
-        return palette[data[offset]];
+    const int   offset = y * width + x;
+    int         flags = 0;
 
-    int     width = display.GetWidth();
-    int     height = display.GetHeight();
-    int     dispSize = width * height;
-    int     flags = 0;
-    
-    for (auto& kernelItem: kernel)
+    for (const KernelOffsets& kernelItem: kernel)
     {
-        int     index = kernelItem.y * width + kernelItem.x + offset;
+        const int neighbourX = x + kernelItem.x;
+        const int neighbourY = y + kernelItem.y;
 
-        if (index < 0 || index >= dispSize)
+        if (neighbourX < 0 || neighbourX >= width || neighbourY < 0 || neighbourY >= height)
             continue;
+
+        const int index = neighbourY * width + neighbourX;
 
         if (data[index] > 0)
             flags |= 2;
@@ -80,9 +76,22 @@ int     GetColor(int offset, ConsoleGraphics::Display &display, const std::vecto
 void PutFlameToDisplay(ConsoleGraphics::Display &display, const Blur::FlameModel &model)
 {
     const std::vector<int>&   data = model.GetData();
-        
-    for (size_t i = 0, c = data.size(); i < c; i++)
+    const int                 width = display.GetWidth();
+    const int                 height = display.GetHeight();
+
+    if (width <= 0 || height <= 0)
+        return;
+
+    if (data.size() < static_cast<size_t>(width) * height)
+        return;
+
+    for (int y = 0; y < height; y++)
     {
-        display.SetCharAt(i, ' ', GetColor(i, display, data, true), 3);
+        for (int x = 0; x < width; x++)
+        {
+            const int index = y * width + x;
+
+            display.SetCharAt(index, ' ', GetColor(x, y, width, height, data), 3);
+        }
     }
 }
