@@ -21,7 +21,7 @@ namespace Blur
         {
             //int     offset = (int)round(sin(iterationCount) * 40.0);
 
-            if (!firstFrame)
+            if (iterationCount > 0)
                 std::swap(fromBufferNum, toBufferNum);
 
             for (int i = 0, c = buffers[0].size(); i < c; i++)
@@ -38,6 +38,8 @@ namespace Blur
 
             if (x > rightBound)
                 x = 0.0;
+
+            iterationCount++;
         }
 
     protected:

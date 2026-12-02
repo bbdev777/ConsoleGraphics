@@ -17,17 +17,13 @@ namespace Blur
 
         virtual void SetBounds(int rightBound, int lowerBound)
         {
-            this->rightBound = std::max(0, rightBound);
-            this->lowerBound = std::max(0, lowerBound - blurDirection);
+            this->rightBound = rightBound;
+            this->lowerBound = lowerBound - blurDirection;
 
             int size =  this->rightBound * this->lowerBound;
 
-            buffers[0].assign(size, 0);
-            buffers[1].assign(size, 0);
-
-            fromBufferNum = 0;
-            toBufferNum = 1;
-            firstFrame = true;
+            buffers[0].resize(size);
+            buffers[1].resize(size);
         }
 
         const std::vector<int>& GetData() const
@@ -85,7 +81,7 @@ namespace Blur
         int blurDirection = 0;
         int blurCoefficient = 1;
 
-        bool firstFrame = true;
+        int iterationCount = 0;
         int rightBound = 0;
         int lowerBound = 0;
 
