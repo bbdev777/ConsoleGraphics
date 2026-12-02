@@ -1,8 +1,6 @@
 #pragma once
 
-#include <math.h>
 #include <vector>
-#include <random>
 
 namespace Blur
 {
@@ -22,8 +20,6 @@ namespace Blur
             this->rightBound = rightBound;
             this->lowerBound = lowerBound - blurDirection;
 
-            kernel = LoadKernel();
-
             int size =  this->rightBound * this->lowerBound;
 
             buffers[0].resize(size);
@@ -38,61 +34,46 @@ namespace Blur
         virtual void Animate() = 0;
     protected:
 
-        struct KernelItem
+        static inline void CheckCell(const int* src, int& sum, int& count,
+                                     int i, int j, int dy, int dx, int w, int bufferSize)
         {
-            int x = 0;
-            int y = 0;
-        };
-
-        std::vector<KernelItem>     kernel;
-
-        std::vector<KernelItem>    LoadKernel()
-        {
-             std::vector<KernelItem> temp = {
-                { 1,  1},
-                { 0,  1},
-                {-1,  1},
-
-                {-1,  0},
-                { 0,  0},
-                { 1,  0},
-
-                { 1, -1},
-                { 0, -1},
-                {-1, -1},
-            };
-
-            return temp;
+            int idx = (i + dy) * w + (j + dx);
+            if (idx >= 0 && idx < bufferSize)
+                sum += src[idx], count++;
         }
 
         void    SpreadData()
         {
-            int bufferSize = buffers[fromBufferNum].size();
+            const int* src = buffers[fromBufferNum].data();
+            int* dst = buffers[toBufferNum].data();
+            const int w = rightBound;
+            const int h = lowerBound;
+            const int bufferSize = w * h;
 
-            for (int i = 0; i < lowerBound; i++)
+            for (int i = 0; i < h; i++)
             {
-                for (int j = 0; j < rightBound; j++)
+                for (int j = 0; j < w; j++)
                 {
-                    double sum = 0.0;
-                    double count = 0.0;
+                    int sum = 0;
+                    int count = 0;
 
-                    for (int k = 0, c = kernel.size(); k < c; k++)
-                    {
-                        int index = (i + kernel[k].y) * rightBound + (j + kernel[k].x);
-                        
-                        if (index >= 0 && index < bufferSize)
-                        {
-                            sum += buffers[fromBufferNum][index];
-                            count ++;
-                        }
-                    }                 
+                    // Unrolled 3x3 kernel — 9 проверок вместо цикла
+                    CheckCell(src, sum, count, i, j, -1, -1, w, bufferSize);
+                    CheckCell(src, sum, count, i, j, -1,  0, w, bufferSize);
+                    CheckCell(src, sum, count, i, j, -1,  1, w, bufferSize);
+                    CheckCell(src, sum, count, i, j,  0, -1, w, bufferSize);
+                                          //  center skipped
+                    CheckCell(src, sum, count, i, j,  0,  1, w, bufferSize);
+                    CheckCell(src, sum, count, i, j,  1, -1, w, bufferSize);
+                    CheckCell(src, sum, count, i, j,  1,  0, w, bufferSize);
+                    CheckCell(src, sum, count, i, j,  1,  1, w, bufferSize);
 
-                    count += blurCoefficient;
-                    sum = (int)(round(sum / count));
+                    int divisor = count + blurCoefficient;
+                    int result = (sum + divisor / 2) / divisor;
 
-                    int index = (i + blurDirection) * rightBound + j;
-                    if (index >= 0 && index < bufferSize)
-                        buffers[toBufferNum][index] = sum;
+                    int dstIdx = (i + blurDirection) * w + j;
+                    if (dstIdx >= 0 && dstIdx < bufferSize)
+                        dst[dstIdx] = result;
                 }
             }
         }
