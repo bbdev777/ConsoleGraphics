@@ -27,7 +27,7 @@ namespace Blur
 
             fromBufferNum = 0;
             toBufferNum = 1;
-            iterationCount = 0;
+            firstFrame = true;
         }
 
         const std::vector<int>& GetData() const
@@ -85,7 +85,7 @@ namespace Blur
         int blurDirection = 0;
         int blurCoefficient = 1;
 
-        int iterationCount = 0;
+        bool firstFrame = true;
         int rightBound = 0;
         int lowerBound = 0;
 

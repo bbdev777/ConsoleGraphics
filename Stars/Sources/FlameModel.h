@@ -26,7 +26,7 @@ namespace Blur
             if (rightBound <= 0 || lowerBound <= 0)
                 return;
 
-            if (iterationCount > 0)
+            if (!firstFrame)
                 std::swap(fromBufferNum, toBufferNum);
 
             for (size_t i = 0, c = buffers[toBufferNum].size(); i < c; i++)
@@ -48,8 +48,6 @@ namespace Blur
             }
 
             SpreadData();
-
-            iterationCount++;
         }
 
     protected:
