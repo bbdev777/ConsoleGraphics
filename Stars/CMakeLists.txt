@@ -1,7 +1,7 @@
 #############################################################################################
 # General settings
 #############################################################################################
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.16)
 
 set(ProjectName "ConsoleGraphics")
 project(${ProjectName})
@@ -12,9 +12,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 SET(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -pthread -pipe -Wall -fPIC -Werror=return-type")
 SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread -pipe -Wall -fPIC -Werror=return-type")
 
-include(/usr/share/cmake/glm/glmConfig.cmake)
-#find_package(glm CONFIG REQUIRED)
-#target_link_libraries(main PRIVATE glm::glm-header-only) #example
+find_package(glm CONFIG REQUIRED)
 
 ##############################################################################################
 # 3d objects
